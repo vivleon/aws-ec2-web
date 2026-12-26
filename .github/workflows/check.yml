@@ -18,9 +18,19 @@ jobs:
           curl -fsSi --max-time 12 "$url" | tee result.txt
           grep -F 'Hello, Cloud!' result.txt
           curl -fsS --max-time 12 "${url}checks.txt"
-          google-chrome --headless --window-size=1100,640 --screenshot=external-access.png "$url"
+          if [ -z "$(fc-list :lang=ko)" ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y fonts-noto-cjk
+          fi
+          firefox --version
+          timeout 40 firefox --headless --window-size 1100,640 --screenshot "$PWD/external-access.png" "$url"
+          test -s external-access.png
+          echo "CAPTURE-BEGIN"
+          base64 external-access.png
+          echo "CAPTURE-END"
       - uses: actions/upload-artifact@v4
         with:
           name: ec2-check
           path: external-access.png
+          if-no-files-found: error
           retention-days: 1
