@@ -1,6 +1,6 @@
 # 내 웹사이트를 AWS에 올리기
 
-서울 리전의 EC2에 Nginx를 설치하고 [17줄짜리 웹페이지](index.html)를 올렸다. 외부 브라우저에서 **Hello, Cloud!**를 확인한 뒤 서버를 종료하고 실습 자원을 삭제했다.
+서울 리전의 EC2에 Nginx를 설치하고 [17줄짜리 웹페이지](index.html)를 올렸다. 외부 브라우저에서 `Hello, Cloud!`를 확인한 뒤 서버를 종료하고 실습 자원을 삭제했다.
 
 [구성도](docs/architecture.png) · [접속 증빙](docs/http-check.png) · [문제 해결 기록](docs/troubleshooting.md) · [정리 체크리스트](docs/cleanup-checklist.md)
 
