@@ -18,26 +18,23 @@ jobs:
           curl -fsSi --max-time 12 "$url" | tee result.txt
           grep -F 'Hello, Cloud!' result.txt
           curl -fsS --max-time 12 "${url}checks.txt"
-          if [ -z "$(fc-list :lang=ko)" ]; then
-            sudo apt-get update -qq
-            sudo apt-get install -y fonts-noto-cjk
-          fi
-          sudo apt-get install -y -qq python3-pil xvfb xauth
-          firefox --version
-          xvfb-run -a -s "-screen 0 1200x800x24" bash -e -c '
-            firefox --width 1200 --height 800 --new-window "$1" >/tmp/firefox.log 2>&1 &
-            browser=$!
-            sleep 10
-            /usr/bin/python3 -c "from PIL import ImageGrab; ImageGrab.grab().save(\"external-access.png\")"
-            kill "$browser" || true
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-pil xvfb xauth xterm
+          cat > verify.sh <<'EOF'
+          date -u
+          echo "GET $1"
+          curl -sSi --max-time 10 "$1" | head -n 9
+          echo
+          echo "GET ${1}checks.txt"
+          curl -fsS --max-time 10 "${1}checks.txt"
+          sleep 18
+          EOF
+          xvfb-run -a -s "-screen 0 1040x540x24" bash -e -c '
+            xterm -fa Monospace -fs 15 -geometry 86x22+0+0 -bg "#10243c" -fg white -e bash verify.sh "$1" &
+            sleep 6
+            /usr/bin/python3 -c "from PIL import ImageGrab; ImageGrab.grab().save(\"http.png\")"
           ' _ "$url"
-          test -s external-access.png
+          test -s http.png
           echo "CAPTURE-BEGIN"
-          base64 external-access.png
+          base64 http.png
           echo "CAPTURE-END"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ec2-check
-          path: external-access.png
-          if-no-files-found: error
-          retention-days: 1
