@@ -1,0 +1,26 @@
+name: 공개 페이지 확인
+on:
+  push:
+    branches: [evidence/dec26]
+    paths: [.github/workflows/check.yml]
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: EC2 접속 확인 및 캡처
+        run: |
+          test "$(date -u +%s)" -lt "$(date -u -d '2026-12-26 08:10:00' +%s)"
+          url=http://54.117.126.91/
+          date -u
+          echo "$url"
+          curl -fsSi --max-time 12 "$url" | tee result.txt
+          grep -F 'Hello, Cloud!' result.txt
+          curl -fsS --max-time 12 "${url}checks.txt"
+          google-chrome --headless --window-size=1100,640 --screenshot=external-access.png "$url"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ec2-check
+          path: external-access.png
+          retention-days: 1
