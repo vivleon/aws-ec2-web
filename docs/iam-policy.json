@@ -6,12 +6,15 @@
       "Effect": "Allow",
       "Action": [
         "ec2:DescribeRegions", "ec2:DescribeAvailabilityZones", "ec2:DescribeAccountAttributes",
-        "ec2:DescribeVpcs", "ec2:DescribeVpcAttribute", "ec2:DescribeSubnets",
+        "ec2:DescribeVpcs", "ec2:DescribeVpcAttribute", "ec2:DescribeDhcpOptions", "ec2:DescribeSubnets",
         "ec2:DescribeRouteTables", "ec2:DescribeInternetGateways", "ec2:DescribeNetworkAcls",
-        "ec2:DescribeSecurityGroups", "ec2:DescribeSecurityGroupRules", "ec2:DescribeNetworkInterfaces",
+        "ec2:DescribeSecurityGroups", "ec2:GetSecurityGroupsForVpc", "ec2:DescribeSecurityGroupRules", "ec2:DescribeNetworkInterfaces",
         "ec2:DescribeImages", "ec2:DescribeInstanceTypes", "ec2:DescribeInstanceTypeOfferings",
         "ec2:DescribeInstances", "ec2:DescribeInstanceStatus", "ec2:DescribeKeyPairs",
-        "ec2:DescribeTags", "ec2:DescribeVolumes", "ec2:DescribeAddresses", "ec2:DescribeNatGateways"
+        "ec2:DescribeTags", "ec2:DescribeVolumes", "ec2:DescribeAddresses", "ec2:DescribeNatGateways",
+        "ec2:DescribeEgressOnlyInternetGateways", "ec2:DescribeVpcEndpoints",
+        "ec2:DescribeVpnGateways", "ec2:DescribeVpnConnections", "ec2:DescribeCarrierGateways",
+        "ec2:DescribeTransitGatewayVpcAttachments", "ec2:DescribeVpcPeeringConnections", "ec2:DescribeFlowLogs"
       ],
       "Resource": "*",
       "Condition": {"StringEquals": {"aws:RequestedRegion": "ap-northeast-2"}}
@@ -99,8 +102,7 @@
       "Sid": "UseCanonicalImage",
       "Effect": "Allow",
       "Action": "ec2:RunInstances",
-      "Resource": "arn:aws:ec2:ap-northeast-2::image/*",
-      "Condition": {"StringEquals": {"ec2:Owner": "099720109477"}}
+      "Resource": "arn:aws:ec2:ap-northeast-2::image/ami-02b1f54355f068a87"
     },
     {
       "Sid": "UseNetworkInterface",

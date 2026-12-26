@@ -1,48 +1,40 @@
-# SSH에서 개인 키를 읽지 못한 문제
+# EC2를 시작할 수 없었던 이유
 
-2026-12-26 · macOS · OpenSSH 10.6p1
-
-EC2 접속 전에 Mac에서 일회용 키로 파일 권한 오류를 재현했다. 실제 서버의 키와 네트워크는 사용하지 않았다.
+2026년 12월 26일, 서울 리전의 실습용 IAM 계정으로 확인했다.
 
 ## 1. 증상
 
-개인 키를 읽어 공개 키를 출력하는 명령이 실패했다. 화면에는 다음 오류가 나왔다.
-
-```text
-Permissions 0644 for 'practice.pem' are too open.
-Load key "practice.pem": bad permissions
-```
+Ubuntu 24.04를 선택하고 인스턴스 시작을 눌렀다. 화면에 `Instance launch failed`가 나왔고 시작 로그에서 `Launch initiation`이 실패했다.
 
 ## 2. 가설
 
-다른 사용자도 개인 키 파일을 읽을 수 있어서 OpenSSH가 사용을 거부한 것으로 보았다.
+오류가 인스턴스를 만들기 전에 발생했다. Nginx나 80번 포트보다 서버 생성 권한을 먼저 확인하기로 했다.
 
 ## 3. 검증
 
-임시 폴더에서 만든 연습용 키의 권한을 확인했다. 공개 키 내용은 화면에 출력하지 않았다.
+AWS 오류 메시지에서 다음 두 부분을 확인했다. 계정 번호와 사용자 정보는 생략했다.
 
-```bash
-ls -l practice.pem
-ssh-keygen -y -f practice.pem > /dev/null
-echo $?
+```text
+ec2:RunInstances on resource: arn:aws:ec2:ap-northeast-2::image/ami-02b1f54355f068a87
+because no identity-based policy allows the ec2:RunInstances action.
 ```
 
-권한은 `-rw-r--r--`(644)였고 종료 코드는 `255`였다. 이 명령은 서버에 연결하지 않으므로 보안 그룹을 바꿀 이유가 없었다.
+기존 정책은 이미지 소유자 조건을 사용했다. 요청한 이미지에 대한 허용이 적용되지 않았다는 점은 확인했지만, 소유자 조건이 일치하지 않은 세부 이유는 오류에 나오지 않았다.
 
 ## 4. 조치
 
-파일 소유자만 읽을 수 있도록 바꿨다.
-
-```bash
-chmod 400 practice.pem
-```
+AWS 시작 화면에서 선택한 Ubuntu 이미지의 ID를 다시 확인했다. 정책에서 소유자 조건을 빼고 위 이미지 한 개만 명시했다. 서울 리전, 실습 태그, 인스턴스 사양 제한은 그대로 유지했다.
 
 ## 5. 결과
 
-같은 파일이 `-r--------`(400)으로 바뀌었다. 다시 검사하니 오류 없이 종료 코드 `0`이 나왔다. 확인 후 임시 키를 삭제했다.
+같은 사양으로 다시 실행하자 인스턴스 한 대가 `Running` 상태가 됐다. 외부에서 웹페이지를 요청했을 때 `HTTP/1.1 200 OK`와 `Hello, Cloud!`를 확인했다.
 
 ## 6. 재발 방지
 
-실제 키도 다운로드 직후 `chmod 400`을 적용한다. 개인 키는 저장소 밖에 보관하고, SSH 접속이 안 되더라도 22번 포트를 전체에 열지 않는다.
+Ubuntu 버전이 같아도 리전이나 이미지 업데이트에 따라 AMI ID가 달라질 수 있다. 다음 실습에서는 시작 화면의 ID와 [정책](iam-policy.json)의 `UseCanonicalImage` 항목을 먼저 비교한다.
 
-[AWS의 개인 키 권한 오류 안내](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/TroubleshootingInstancesConnecting.html)
+## VPC 조회 오류도 확인했다
+
+VPC 생성은 성공했지만 상세 화면에서 `ec2:DescribeDhcpOptions` 권한이 없다는 문구가 나왔다. 서울 리전에 이 조회 권한을 추가하고 새로고침하자 VPC 상태가 `Available`로 표시됐고 DHCP 옵션을 볼 수 있었다.
+
+VPC를 삭제할 때도 콘솔에서 연결된 자원을 확인하는 중에 오류가 났다. 메시지에는 `ec2:DescribeEgressOnlyInternetGateways`가 표시됐다. IPv6 전용 게이트웨이를 만들지 않았어도 콘솔은 연결 여부를 조회했다. 정리할 때 필요한 네트워크 조회 권한을 서울 리전에 한정해 추가한 뒤 다시 시도했다. VPC가 삭제됐고 목록에서도 사라졌다.
